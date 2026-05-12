@@ -1,0 +1,17 @@
+# Node.js
+mcp-server/node_modules/
+mcp-server/dist/
+
+# C# / .NET
+autocad-plugin/bin/
+autocad-plugin/obj/
+*.user
+*.suo
+.vs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 로그 (선택적 — 로그는 추적하므로 주석 처리)
+# logs/

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>AutoCAD.McpPlugin</AssemblyName>
+    <RootNamespace>AutoCAD.McpPlugin</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>10</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- AutoCAD와 함께 로드되므로 독립 실행 불필요 -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!-- AutoCAD 2024 .NET API NuGet 패키지 -->
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="24.0.0" />
+  </ItemGroup>
+
+  <!-- Newtonsoft.Json for JSON 파싱 -->
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+</Project>

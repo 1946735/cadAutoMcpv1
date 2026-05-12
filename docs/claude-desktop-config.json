@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "autocad": {
+      "command": "node",
+      "args": ["C:/Users/19467/autocad-mcp/mcp-server/dist/index.js"],
+      "env": {}
+    }
+  }
+}
