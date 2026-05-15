@@ -10,9 +10,41 @@ import structlog
 
 log = structlog.get_logger()
 
+def _resolve_ipc_dir() -> Path:
+    """IPC 디렉토리를 자동으로 탐색·생성.
+
+    우선순위:
+    1. AUTOCAD_MCP_IPC_DIR 환경변수
+    2. 사용자 홈 폴더 (~/autocad-mcp/ipc)
+    3. 시스템 Temp 폴더
+    4. 원본 C:/temp (fallback)
+    """
+    import tempfile
+
+    env_val = os.environ.get("AUTOCAD_MCP_IPC_DIR", "").strip()
+    candidates = [
+        Path(env_val) if env_val else None,
+        Path.home() / "autocad-mcp" / "ipc",
+        Path(tempfile.gettempdir()) / "autocad-mcp-ipc",
+        Path("C:/temp"),
+    ]
+    for p in candidates:
+        if p is None:
+            continue
+        try:
+            p.mkdir(parents=True, exist_ok=True)
+            test = p / ".write_test"
+            test.write_text("ok")
+            test.unlink()
+            return p
+        except Exception:
+            continue
+    return Path("C:/temp")
+
+
 # Paths
 LISP_DIR = Path(__file__).resolve().parent.parent.parent / "lisp-code"
-IPC_DIR = Path(os.environ.get("AUTOCAD_MCP_IPC_DIR", "C:/temp"))
+IPC_DIR = _resolve_ipc_dir()
 
 # Backend selection
 BACKEND_DEFAULT = "auto"  # auto | file_ipc | ezdxf

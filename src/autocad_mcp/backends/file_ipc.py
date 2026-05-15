@@ -32,23 +32,49 @@ STALE_THRESHOLD = 60.0  # clean up files older than this
 
 
 def find_autocad_window() -> int | None:
-    """Find the AutoCAD LT window handle by checking window titles."""
+    """AutoCAD 창 핸들 탐색 — 한국어/영문 설치 모두 지원.
+
+    지원하는 창 제목 패턴:
+    - "AutoCAD LT 2024 - [도면1.dwg]"   (영문 설치, 한글 파일명)
+    - "AutoCAD 2024 - [Drawing1.dwg]"   (영문 설치)
+    - "오토캐드"                           (한국어 설치 드문 경우)
+    .dwg 조건 없이 AutoCAD 계열 창이면 모두 수집 후 .dwg 있는 것 우선 반환.
+    """
     if sys.platform != "win32":
         return None
     try:
         import win32gui
 
-        windows: list[int] = []
+        # 인식할 창 제목 패턴 (소문자 비교)
+        TITLE_PATTERNS = ["autocad", "오토캐드", "autocad lt"]
+        DWG_HINTS = [".dwg", "drawing", "도면"]
 
-        def callback(hwnd, result):
-            if win32gui.IsWindowVisible(hwnd):
-                text = win32gui.GetWindowText(hwnd).lower()
-                if "autocad" in text and ("drawing" in text or ".dwg" in text):
-                    result.append(hwnd)
+        with_dwg: list[int] = []
+        without_dwg: list[int] = []
+
+        def callback(hwnd, _):
+            if not win32gui.IsWindowVisible(hwnd):
+                return True
+            title = win32gui.GetWindowText(hwnd).lower()
+            if not any(p in title for p in TITLE_PATTERNS):
+                return True
+            if any(h in title for h in DWG_HINTS):
+                with_dwg.append(hwnd)
+            else:
+                without_dwg.append(hwnd)
             return True
 
-        win32gui.EnumWindows(callback, windows)
-        return windows[0] if windows else None
+        win32gui.EnumWindows(callback, None)
+
+        # .dwg 힌트 있는 창 우선, 없으면 AutoCAD 창 아무거나
+        candidates = with_dwg or without_dwg
+        if candidates:
+            log.info(
+                "autocad_windows_found",
+                count=len(candidates),
+                titles=[win32gui.GetWindowText(h) for h in candidates],
+            )
+        return candidates[0] if candidates else None
     except ImportError:
         return None
 

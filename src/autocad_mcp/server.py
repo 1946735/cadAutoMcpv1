@@ -1,6 +1,9 @@
-"""AutoCAD MCP Server v3.1 — 8 consolidated tools with operation dispatch.
+"""AutoCAD MCP Server — 평면도 특화 버전 (cad-floor-mcp).
 
-Tools: drawing, entity, layer, block, annotation, pid, view, system
+원본: puran-water/autocad-mcp v3.1
+추가: floorplan 도구 (벽체·문·창문·방·치수·아파트·상가)
+
+Tools: drawing, entity, layer, block, annotation, pid, view, system, floorplan
 """
 
 from __future__ import annotations
@@ -14,6 +17,17 @@ from autocad_mcp.client import (
     _safe,
     add_screenshot_if_available,
     get_backend,
+)
+from autocad_mcp.tools.floorplan import (
+    build_add_dimension_lisp,
+    build_add_room_label_lisp,
+    build_create_apartment_lisp,
+    build_create_room_lisp,
+    build_create_store_lisp,
+    build_draw_wall_lisp,
+    build_insert_door_lisp,
+    build_insert_window_lisp,
+    build_setup_layers_lisp,
 )
 
 # FastMCP validates return types via Pydantic. Tools that may return
@@ -517,6 +531,106 @@ async def system(
         return await add_screenshot_if_available(result, include_screenshot)
     else:
         return _json({"error": f"Unknown system operation: {operation}"})
+
+
+# ==========================================================================
+# 9. floorplan — 평면도 전용 도구 (아파트 / 상가)
+# ==========================================================================
+
+
+@mcp.tool(annotations={"title": "평면도 도구 (Floor Plan Tools)", "readOnlyHint": False})
+@_safe("floorplan")
+async def floorplan(
+    operation: str,
+    data: dict | None = None,
+    include_screenshot: bool = False,
+) -> ToolResult:
+    """주거·상가 평면도 자동화 도구.
+
+    Operations:
+      setup_layers      — 평면도 표준 도면층 일괄 생성 (벽체/창문/문/치수/텍스트/가구)
+      draw_wall         — 두께 있는 벽체 그리기
+                          data: {x1, y1, x2, y2, thickness?=200}
+      insert_door       — 단문 삽입 (호+선)
+                          data: {x, y, width?=900, angle?=0}
+                          angle: 0=우측, 90=위, 180=좌측, 270=아래
+      insert_window     — 창문 삽입
+                          data: {x1, y1, x2, y2}
+      add_room_label    — 방 이름 + 면적 텍스트
+                          data: {x, y, name, area, height?=300}
+      create_room       — 방 생성 (외곽선 + 레이블 한번에)
+                          data: {x, y, width, height, name}
+      add_dimension     — 치수선 추가
+                          data: {x1, y1, x2, y2, offset?=500, type?="H"}
+                          type: "H"=수평, "V"=수직
+      create_apartment  — 아파트 단위세대 기본 틀 생성
+                          data: {ox?=0, oy?=0, unit_type?="59"}
+      create_store      — 상가 단위 생성
+                          data: {ox, oy, width, depth, name?="상가"}
+    """
+    if data is None:
+        data = {}
+
+    backend = await get_backend()
+
+    # LISP 코드 빌드
+    if operation == "setup_layers":
+        lisp = build_setup_layers_lisp()
+
+    elif operation == "draw_wall":
+        lisp = build_draw_wall_lisp(
+            data["x1"], data["y1"], data["x2"], data["y2"],
+            data.get("thickness", 200),
+        )
+
+    elif operation == "insert_door":
+        lisp = build_insert_door_lisp(
+            data["x"], data["y"],
+            data.get("width", 900),
+            data.get("angle", 0),
+        )
+
+    elif operation == "insert_window":
+        lisp = build_insert_window_lisp(
+            data["x1"], data["y1"], data["x2"], data["y2"],
+        )
+
+    elif operation == "add_room_label":
+        lisp = build_add_room_label_lisp(
+            data["x"], data["y"], data["name"], data["area"],
+            data.get("height", 300),
+        )
+
+    elif operation == "create_room":
+        lisp = build_create_room_lisp(
+            data["x"], data["y"], data["width"], data["height"], data["name"],
+        )
+
+    elif operation == "add_dimension":
+        lisp = build_add_dimension_lisp(
+            data["x1"], data["y1"], data["x2"], data["y2"],
+            data.get("offset", 500),
+            data.get("type", "H"),
+        )
+
+    elif operation == "create_apartment":
+        lisp = build_create_apartment_lisp(
+            data.get("ox", 0), data.get("oy", 0),
+            data.get("unit_type", "59"),
+        )
+
+    elif operation == "create_store":
+        lisp = build_create_store_lisp(
+            data["ox"], data["oy"], data["width"], data["depth"],
+            data.get("name", "상가"),
+        )
+
+    else:
+        return _json({"error": f"알 수 없는 floorplan 작업: {operation}"})
+
+    # execute_lisp 으로 LISP 실행
+    result = await backend.execute_lisp(lisp)
+    return await add_screenshot_if_available(result, include_screenshot)
 
 
 # ==========================================================================

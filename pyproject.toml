@@ -1,7 +1,7 @@
 [project]
-name = "autocad-mcp"
-version = "3.0.0"
-description = "MCP server for AutoCAD LT automation and headless DXF generation"
+name = "cad-floor-mcp"
+version = "1.0.0"
+description = "AutoCAD 평면도 자동화 MCP 서버 — 아파트·상가 평면도 특화"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
